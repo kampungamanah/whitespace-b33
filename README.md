@@ -12,9 +12,10 @@ newline is added.
 
 ## Approach
 
-Byte-level, no decoding: only space (32), tab (9) and LF (10) are special,
-so Unicode spaces, VT, FF, U+2028/U+2029 and a BOM pass through untouched
-as ordinary content. The output is never longer than the input, so the
+Byte-level, no decoding: only space (32), tab (9) and LF (10) are special
+(named `SPACE`/`TAB`/`LF` in `main.ts`, with the invariant that every
+other byte is ordinary content), so Unicode spaces, VT, FF, U+2028/U+2029
+and a BOM pass through untouched as ordinary content. The output is never longer than the input, so the
 transform runs in place in the input `Buffer` with no second allocation.
 
 Two phases in one pass. Phase 1 scans the already-clean prefix without

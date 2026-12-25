@@ -14,6 +14,13 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 // written back untouched. At the first byte that needs changing, phase 2
 // takes over from that byte with the write cursor already positioned.
 
+// The only special bytes. Invariant: every other byte value is ordinary
+// content, so `c > SPACE` is exactly the fast path for printable/UTF-8
+// content and no other classification table is needed.
+const SPACE = 32;
+const TAB = 9;
+const LF = 10;
+
 const inputDir = process.env.MAKEFUN_INPUT_DIR || '/input';
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 const name = readdirSync(inputDir)[0];
@@ -25,18 +32,18 @@ let state = 0;
 let r = 0;
 for (; r < n; r++) {
   const c = buf[r];
-  if (c > 32) { state = 1; continue; }
-  if (c === 32) {
+  if (c > SPACE) { state = 1; continue; }
+  if (c === SPACE) {
     if (state !== 1) break; // leading or repeated space
     state = 2;
     continue;
   }
-  if (c === 10) {
+  if (c === LF) {
     if (state === 2) break; // trailing space before LF
     state = 0;
     continue;
   }
-  if (c === 9) break; // a tab always becomes a space or is trimmed
+  if (c === TAB) break; // a tab always becomes a space or is trimmed
   state = 1; // VT, FF and other control bytes are ordinary content
 }
 
@@ -53,18 +60,18 @@ if (r === n) {
   let pending = state === 2 ? 1 : 0;
   for (; r < n; r++) {
     const c = buf[r];
-    if (c > 32) {
-      if (pending) { buf[w++] = 32; pending = 0; }
+    if (c > SPACE) {
+      if (pending) { buf[w++] = SPACE; pending = 0; }
       buf[w++] = c;
       started = 1;
-    } else if (c === 32 || c === 9) {
+    } else if (c === SPACE || c === TAB) {
       if (started) pending = 1;
-    } else if (c === 10) {
-      buf[w++] = 10;
+    } else if (c === LF) {
+      buf[w++] = LF;
       started = 0;
       pending = 0;
     } else {
-      if (pending) { buf[w++] = 32; pending = 0; }
+      if (pending) { buf[w++] = SPACE; pending = 0; }
       buf[w++] = c;
       started = 1;
     }
